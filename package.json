@@ -1,0 +1,12 @@
+{
+  "name": "kamzajdem",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KamZajdem: skupinový výběr místa na jídlo, kávu a pivo",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

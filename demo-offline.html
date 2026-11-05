@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KamZajdem</title>
+<style>
+:root{--w:#7A1F3D;--wd:#5A1530;--wl:#F6E8EC;--wm:#E5D3D9;--tx:#2A2226;--mu:#7A6A70}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:#FBF7F8;line-height:1.5}
+header{background:var(--w);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+header svg{width:34px;height:34px;flex:none}
+header b{font-size:18px;font-weight:600;display:block}
+header span{font-size:13px;color:#F0D5DD}
+main{max-width:640px;margin:0 auto;padding:16px}
+h2{font-size:18px;margin:20px 0 8px;font-weight:600}
+.card{background:#fff;border:1px solid var(--wm);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+label{font-size:13px;color:var(--mu);display:block;margin:10px 0 4px}
+input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--wm);border-radius:10px;font-size:15px;background:#fff;color:var(--tx)}
+input[type=range]{width:100%;accent-color:var(--w)}
+.chip{display:inline-block;border:1px solid #D9BFC8;color:var(--wd);background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;margin:0 6px 6px 0;font-family:inherit}
+.chip.on{background:var(--w);border-color:var(--w);color:#fff}
+.btn{background:var(--w);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;cursor:pointer;width:100%;font-family:inherit}
+.btn.sec{background:#fff;color:var(--w);border:1px solid var(--w)}
+.btn.sm{width:auto;padding:7px 12px;font-size:13px;font-weight:500}
+.btn:hover{filter:brightness(1.08)}
+.mu{color:var(--mu);font-size:13px}
+.err{color:#B3261E;font-size:13px;margin:6px 0}
+.badge{display:inline-block;background:var(--wl);color:var(--wd);border-radius:999px;padding:2px 9px;font-size:12px;margin:2px 4px 2px 0}
+.badge.g{background:var(--w);color:#fff}
+.win{background:var(--w);color:#fff;border-radius:14px;padding:18px;margin-bottom:12px}
+.win .badge{background:#9A3A57;color:#fff}
+.win a{color:#fff}
+.seg{display:flex;background:var(--wl);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;padding:8px;border-radius:10px;font-size:14px;color:var(--wd);cursor:pointer;font-family:inherit}
+.seg button.on{background:var(--w);color:#fff}
+.x{background:none;border:0;color:var(--mu);font-size:13px;cursor:pointer;text-decoration:underline;font-family:inherit}
+footer{max-width:640px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color:var(--mu)}
+a{color:var(--w)}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#F6E8EC"/><path d="M50 84C50 84 24 60 24 43A26 26 0 0 1 76 43C76 60 50 84 50 84Z" fill="#7A1F3D"/><circle cx="41" cy="40" r="3.2" fill="#fff"/><circle cx="59" cy="40" r="3.2" fill="#fff"/><path d="M39 50Q50 61 61 50" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
+<div><b>KamZajdem</b><span id="sub">Kam půjdeme? Rozhodneme to spolu.</span></div>
+</header>
+<main id="app"></main>
+<footer>Ukázková verze: podniky a údaje o alergenech jsou vymyšlené. U skutečných podniků vždy ověřte alergeny u obsluhy.</footer>
+
+<script>
+const AREAS = {
+  'Praha 1':{lat:50.0875,lng:14.4213},'Praha 2':{lat:50.0755,lng:14.4378},'Praha 3':{lat:50.0835,lng:14.4577},
+  'Praha 5':{lat:50.0714,lng:14.4036},'Praha 7':{lat:50.1006,lng:14.4339},'Praha 8':{lat:50.1250,lng:14.4660},
+  'Praha 10':{lat:50.0680,lng:14.4900}
+};
+const NEEDS = [
+  {id:'gluten',label:'Bezlepkové'},{id:'lactose',label:'Bez laktózy'},{id:'nuts',label:'Bez ořechů'},
+  {id:'vegetarian',label:'Vegetariánské'},{id:'vegan',label:'Vegan'}
+];
+const CUISINES = ['Česká','Italská','Asijská','Burgery','Vegetariánská'];
+const KINDS = [{id:'any',label:'Cokoli'},{id:'jidlo',label:'Jídlo'},{id:'kava',label:'Káva'},{id:'pivo',label:'Pivo'}];
+const REL = {verified:{rank:3,label:'ověřeno podnikem'},menu:{rank:2,label:'z menu na webu'},guess:{rank:1,label:'odhad'}};
+
+const V='verified',M='menu',G='guess';
+const PLACES = [
+ {id:1,name:'Trattoria Verde',kind:'jidlo',cat:['Italská'],area:'Praha 2',lat:50.0760,lng:14.4290,price:280,hours:'11–23',acc:{gluten:V,vegetarian:V,lactose:M}},
+ {id:2,name:'Bistro U Mostu',kind:'jidlo',cat:['Česká'],area:'Praha 1',lat:50.0870,lng:14.4110,price:240,hours:'11–22',acc:{vegetarian:M,gluten:G,lactose:G}},
+ {id:3,name:'Pho Saigon',kind:'jidlo',cat:['Asijská'],area:'Praha 3',lat:50.0810,lng:14.4520,price:190,hours:'10–21',acc:{vegetarian:V,gluten:M,vegan:M,nuts:G}},
+ {id:4,name:'Zelený Talíř',kind:'jidlo',cat:['Vegetariánská'],area:'Praha 7',lat:50.1010,lng:14.4300,price:220,hours:'11–21',acc:{vegan:V,vegetarian:V,gluten:V,lactose:V,nuts:M}},
+ {id:5,name:'Pizzeria Napoli Nova',kind:'jidlo',cat:['Italská'],area:'Praha 5',lat:50.0720,lng:14.4030,price:210,hours:'11–23',acc:{vegetarian:V,lactose:M,gluten:G}},
+ {id:6,name:'Sushi Kaito',kind:'jidlo',cat:['Asijská'],area:'Praha 1',lat:50.0900,lng:14.4250,price:380,hours:'12–22',acc:{gluten:M,lactose:V,nuts:G,vegetarian:M}},
+ {id:7,name:'Burger Dílna',kind:'jidlo',cat:['Burgery'],area:'Praha 8',lat:50.1240,lng:14.4600,price:260,hours:'11–23',acc:{gluten:V,vegetarian:M,vegan:G}},
+ {id:8,name:'Hospoda Na Růžku',kind:'jidlo',cat:['Česká'],area:'Praha 10',lat:50.0690,lng:14.4880,price:230,hours:'11–23',acc:{vegetarian:M,gluten:G}},
+ {id:9,name:'Kavárna Zrno',kind:'kava',cat:[],area:'Praha 3',lat:50.0840,lng:14.4600,price:120,hours:'8–20',acc:{lactose:V,vegetarian:V,vegan:M,gluten:M}},
+ {id:10,name:'Ranní Ptáče',kind:'kava',cat:[],area:'Praha 7',lat:50.1000,lng:14.4350,price:170,hours:'8–17',acc:{vegetarian:V,lactose:V,vegan:M,gluten:M}},
+ {id:11,name:'Café U Anděla',kind:'kava',cat:[],area:'Praha 5',lat:50.0710,lng:14.4040,price:110,hours:'8–21',acc:{lactose:M,vegetarian:V,gluten:G}},
+ {id:12,name:'Sladká Linka',kind:'kava',cat:[],area:'Praha 2',lat:50.0750,lng:14.4400,price:100,hours:'9–19',acc:{gluten:V,lactose:M,vegetarian:V,vegan:G}},
+ {id:13,name:'Pivnice U Kvasnic',kind:'pivo',cat:[],area:'Praha 8',lat:50.1260,lng:14.4680,price:150,hours:'12–24',acc:{vegetarian:M,gluten:G}},
+ {id:14,name:'Craft Barrel',kind:'pivo',cat:[],area:'Praha 7',lat:50.1020,lng:14.4320,price:180,hours:'15–24',acc:{vegetarian:V,gluten:M,vegan:M}},
+ {id:15,name:'Hospoda U Tří Kohoutů',kind:'pivo',cat:[],area:'Praha 1',lat:50.0860,lng:14.4180,price:200,hours:'11–24',acc:{vegetarian:M,gluten:G,lactose:G}},
+ {id:16,name:'Žižkovský Sklep',kind:'pivo',cat:[],area:'Praha 3',lat:50.0830,lng:14.4550,price:170,hours:'14–24',acc:{vegetarian:V,gluten:M,nuts:G}}
+];
+
+let uid = 3;
+const defaultState = () => ({
+  step:'group', kind:'any', votes:{}, options:[],
+  members:[
+    {id:1,name:'Ty',area:'Praha 2',dist:5,budget:300,cuisines:[],needs:[]},
+    {id:2,name:'Kamarád',area:'Praha 7',dist:5,budget:300,cuisines:[],needs:[]}
+  ]
+});
+let S = load();
+
+function load(){
+  try{const raw=localStorage.getItem('kamzajdem');if(raw){const s=JSON.parse(raw);uid=Math.max(uid,...s.members.map(m=>m.id+1));return s;}}catch(e){}
+  return defaultState();
+}
+function save(){try{localStorage.setItem('kamzajdem',JSON.stringify(S));}catch(e){}}
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function km(a,b){
+  const R=6371,r=x=>x*Math.PI/180;
+  const dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);
+  const h=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function satisfies(place,need){
+  const a=place.acc;
+  if(need==='vegetarian') return a.vegetarian||a.vegan||null;
+  return a[need]||null;
+}
+
+function evaluate(){
+  const out=[],excluded={kind:0,allergen:0,distance:0};
+  for(const p of PLACES){
+    if(S.kind!=='any' && p.kind!==S.kind){excluded.kind++;continue;}
+    let fail=null,maxDist=0,taste=0,over=0;
+    const rel={};
+    for(const m of S.members){
+      const d=km(AREAS[m.area],p);
+      maxDist=Math.max(maxDist,d);
+      if(d>m.dist){fail=fail||'distance';}
+      for(const n of m.needs){
+        const r=satisfies(p,n);
+        if(!r){fail='allergen';}
+        else if(!rel[n]||REL[r].rank<REL[rel[n]].rank){rel[n]=r;}
+      }
+      if(m.cuisines.length&&p.cat.some(c=>m.cuisines.includes(c))) taste++;
+      if(p.price>m.budget) over++;
+    }
+    if(fail){excluded[fail]++;continue;}
+    const relBonus=Object.values(rel).reduce((s,r)=>s+REL[r].rank,0);
+    const score=taste*10-over*6-maxDist+relBonus;
+    out.push({p,maxDist,taste,over,rel,score});
+  }
+  out.sort((a,b)=>b.score-a.score);
+  return {list:out,excluded};
+}
+
+const app=document.getElementById('app');
+let lastStep=null;
+function render(){
+  save();
+  const y=window.scrollY;
+  if(S.step==='group') renderGroup();
+  else if(S.step==='results') renderResults();
+  else if(S.step==='vote') renderVote();
+  else renderWinner();
+  window.scrollTo(0,S.step===lastStep?y:0);
+  lastStep=S.step;
+}
+
+function renderGroup(){
+  const kinds=KINDS.map(k=>`<button class="${S.kind===k.id?'on':''}" data-a="kind" data-v="${k.id}">${k.label}</button>`).join('');
+  const members=S.members.map(m=>{
+    const areas=Object.keys(AREAS).map(a=>`<option ${a===m.area?'selected':''}>${a}</option>`).join('');
+    const dists=[2,3,5,8].map(d=>`<option value="${d}" ${d===m.dist?'selected':''}>do ${d} km</option>`).join('');
+    const cu=CUISINES.map(c=>`<button class="chip ${m.cuisines.includes(c)?'on':''}" data-a="cuisine" data-m="${m.id}" data-v="${c}">${c}</button>`).join('');
+    const ne=NEEDS.map(n=>`<button class="chip ${m.needs.includes(n.id)?'on':''}" data-a="need" data-m="${m.id}" data-v="${n.id}">${n.label}</button>`).join('');
+    return `<div class="card">
+      <div class="row sp"><b>${esc(m.name||'Bez jména')}</b>${S.members.length>2?`<button class="x" data-a="remove" data-m="${m.id}">Odebrat</button>`:''}</div>
+      <label>Jméno</label><input type="text" data-a="name" data-m="${m.id}" value="${esc(m.name)}" maxlength="20">
+      <div class="row"><div style="flex:1;min-width:120px"><label>Odkud vyráží</label><select data-a="area" data-m="${m.id}">${areas}</select></div>
+      <div style="flex:1;min-width:120px"><label>Jak daleko</label><select data-a="dist" data-m="${m.id}">${dists}</select></div></div>
+      <label>Rozpočet na osobu: <b data-budget="${m.id}">${m.budget} Kč</b></label>
+      <input type="range" min="100" max="500" step="50" value="${m.budget}" data-a="budget" data-m="${m.id}">
+      <label>Na co má chuť</label><div>${cu}</div>
+      <label>Alergie a dieta</label><div>${ne}</div>
+    </div>`;
+  }).join('');
+  app.innerHTML=`
+    <h2>Co hledáte?</h2><div class="seg">${kinds}</div>
+    <h2>Parta (${S.members.length})</h2>
+    <p class="mu">V ukázce všichni zadávají na jednom zařízení.</p>
+    ${members}
+    <div class="row" style="margin-bottom:12px"><button class="btn sec" data-a="add">+ Přidat člena</button></div>
+    <button class="btn" data-a="find">Najít podniky pro všechny</button>`;
+}
+
+function badgesFor(r){
+  const names=Object.fromEntries(NEEDS.map(n=>[n.id,n.label]));
+  return Object.entries(r.rel).map(([n,v])=>`<span class="badge">${names[n]}: ${REL[v].label}</span>`).join('');
+}
+function placeCard(r,extra=''){
+  const p=r.p;
+  const taste=S.members.some(m=>m.cuisines.length)?`<span class="badge g">Chuť ${r.taste}/${S.members.length}</span>`:'';
+  const over=r.over?`<span class="badge">Nad rozpočtem: ${r.over}</span>`:'';
+  return `<div class="card"><div class="row sp"><b>${esc(p.name)}</b><span class="mu">${p.price} Kč</span></div>
+    <div class="mu">${p.cat.length?p.cat.join(', ')+' · ':''}${p.area} · otevřeno ${p.hours} · nejdál ${r.maxDist.toFixed(1)} km</div>
+    <div style="margin-top:6px">${taste}${over}${badgesFor(r)}</div>${extra}</div>`;
+}
+
+function renderResults(){
+  const {list,excluded}=evaluate();
+  const n=S.members.length;
+  let body;
+  if(!list.length){
+    body=`<div class="card"><b>Žádný podnik nevyhovuje všem.</b>
+      <p class="mu">Vyřazeno kvůli alergiím a dietě: ${excluded.allergen}, kvůli vzdálenosti: ${excluded.distance}.
+      Zkuste zvětšit vzdálenost, změnit typ místa nebo odebrat některé omezení.</p></div>`;
+  } else {
+    body=`<p class="mu">Našli jsme ${list.length} podniků, které vyhovují všem ${n} lidem. Nejlepší jsou nahoře.</p>`
+      +list.map(r=>placeCard(r)).join('');
+  }
+  app.innerHTML=`<h2>Výsledky</h2>${body}
+    <div class="row">${list.length?`<button class="btn" data-a="tovote">Hlasovat o nejlepších ${Math.min(5,list.length)}</button>`:''}
+    <button class="btn sec" data-a="back">Upravit skupinu</button></div>`;
+}
+
+function renderVote(){
+  const {list}=evaluate();
+  const opts=list.filter(r=>S.options.includes(r.p.id));
+  const rows=S.members.map(m=>{
+    const chips=opts.map(r=>`<button class="chip ${S.votes[m.id]===r.p.id?'on':''}" data-a="vote" data-m="${m.id}" data-v="${r.p.id}">${esc(r.p.name)}</button>`).join('');
+    return `<div class="card"><b>${esc(m.name||'Bez jména')}</b><div class="mu" style="margin-bottom:6px">Vyberte jedno místo</div>${chips}</div>`;
+  }).join('');
+  app.innerHTML=`<h2>Hlasování</h2>${rows}<div id="err" class="err"></div>
+    <div class="row"><button class="btn" data-a="winner">Vyhlásit vítěze</button><button class="btn sec" data-a="toresults">Zpět na výsledky</button></div>`;
+}
+
+function renderWinner(){
+  const {list}=evaluate();
+  const opts=list.filter(r=>S.options.includes(r.p.id));
+  const tally={};
+  opts.forEach(r=>tally[r.p.id]=0);
+  Object.values(S.votes).forEach(v=>{if(v in tally)tally[v]++;});
+  const best=[...opts].sort((a,b)=>tally[b.p.id]-tally[a.p.id]||b.score-a.score)[0];
+  const tie=opts.filter(r=>tally[r.p.id]===tally[best.p.id]).length>1;
+  const p=best.p;
+  const url=`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+  const rest=opts.map(r=>`<div class="row sp mu"><span>${esc(r.p.name)}</span><span>${tally[r.p.id]} hlasů</span></div>`).join('');
+  app.innerHTML=`<h2>Máme vítěze</h2>
+    <div class="win"><div style="font-size:22px;font-weight:600">${esc(p.name)}</div>
+      <div>${p.cat.length?p.cat.join(', ')+' · ':''}${p.area} · otevřeno ${p.hours}</div>
+      <div style="margin:8px 0">${badgesFor(best).replace(/class="badge"/g,'class="badge"')}</div>
+      <div>${tally[p.id]} z ${S.members.length} hlasů${tie?' (shoda, rozhodlo pořadí podle vyhovění všem)':''}</div>
+      <p style="margin:12px 0 0"><a href="${url}" target="_blank" rel="noopener">Navigovat v Google Maps</a></p></div>
+    <div class="card">${rest}</div>
+    <p class="mu">Údaje o alergenech vždy ověřte u obsluhy.</p>
+    <div class="row"><button class="btn" data-a="reset">Začít znovu</button><button class="btn sec" data-a="toresults">Zpět na výsledky</button></div>`;
+}
+
+function toggle(arr,v){const i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1);}
+const member=id=>S.members.find(m=>m.id===+id);
+
+app.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');
+  if(!t||t.tagName==='INPUT'||t.tagName==='SELECT')return;
+  const a=t.dataset.a,v=t.dataset.v,m=t.dataset.m&&member(t.dataset.m);
+  if(a==='kind'){S.kind=v;}
+  else if(a==='cuisine'){toggle(m.cuisines,v);}
+  else if(a==='need'){
+    toggle(m.needs,v);
+    if(v==='vegan'&&m.needs.includes('vegan')&&!m.needs.includes('vegetarian'))m.needs.push('vegetarian');
+  }
+  else if(a==='add'){S.members.push({id:uid++,name:'Kamarád '+(S.members.length),area:'Praha 1',dist:5,budget:300,cuisines:[],needs:[]});}
+  else if(a==='remove'){S.members=S.members.filter(x=>x.id!==+t.dataset.m);}
+  else if(a==='find'){S.step='results';S.votes={};}
+  else if(a==='back'){S.step='group';}
+  else if(a==='tovote'){S.options=evaluate().list.slice(0,5).map(r=>r.p.id);S.votes={};S.step='vote';}
+  else if(a==='toresults'){S.step='results';}
+  else if(a==='vote'){S.votes[m.id]=+v;}
+  else if(a==='winner'){
+    if(S.members.some(x=>!S.votes[x.id])){document.getElementById('err').textContent='Zatím nehlasovali všichni.';return;}
+    S.step='winner';
+  }
+  else if(a==='reset'){S=defaultState();}
+  render();
+});
+app.addEventListener('input',e=>{
+  const t=e.target,m=t.dataset.m&&member(t.dataset.m);
+  if(t.dataset.a==='name'){m.name=t.value;save();}
+  else if(t.dataset.a==='budget'){m.budget=+t.value;const l=app.querySelector(`[data-budget="${m.id}"]`);if(l)l.textContent=m.budget+' Kč';save();}
+});
+app.addEventListener('change',e=>{
+  const t=e.target,m=t.dataset.m&&member(t.dataset.m);
+  if(t.dataset.a==='area'){m.area=t.value;save();}
+  else if(t.dataset.a==='dist'){m.dist=+t.value;save();}
+});
+render();
+</script>
+</body>
+</html>
