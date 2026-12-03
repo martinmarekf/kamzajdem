@@ -210,7 +210,11 @@ function wantPlaces(ready,kind){
       const d=await call('GET','/api/places?'+q);
       if(q!==placesKey) return;
       PLACES=d.places; SOURCE=d.source; STATIC=d.source==='osm';
-    }catch(e){ PLACES=DEMO_PLACES; SOURCE='demo'; STATIC=true; }
+    }catch(e){
+      PLACES=DEMO_PLACES; SOURCE='demo'; STATIC=true;
+      // skutečné podniky se nenačetly: za 30 s to zkusíme znovu
+      setTimeout(()=>{ if(SOURCE==='demo'){ STATIC=false; placesKey=''; if(G) draw(); } },30000);
+    }
     updateFoot(); if(G) draw();
   },500);
 }
@@ -218,7 +222,7 @@ function updateFoot(){
   const f=$('foot');
   if(SOURCE==='google') f.innerHTML='Podniky a hodnocení: Google Maps. Údaje o dietě a alergenech vždy ověřte u obsluhy.';
   else if(SOURCE==='osm') f.innerHTML='Data podniků © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">přispěvatelé OpenStreetMap</a>. Údaje o dietě a alergenech nemusí být úplné, vždy je ověřte u obsluhy.';
-  else if(SOURCE==='demo') f.textContent='Skutečné podniky se teď nepodařilo načíst, zobrazují se vymyšlené ukázkové podniky.';
+  else if(SOURCE==='demo') f.textContent='Skutečné podniky se teď nepodařilo načíst, zobrazují se vymyšlené ukázkové podniky. Za chvíli to zkusím znovu.';
 }
 
 /* ---------- úvodní stránka: založit skupinu ---------- */
