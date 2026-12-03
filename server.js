@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
+try { require('net').setDefaultAutoSelectFamily(true); } catch (e) {}
 
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
@@ -160,7 +161,12 @@ const PLACES_TTL = 24 * 3600 * 1000;
 const BBOX = '49.94,14.22,50.18,14.71'; // Praha
 const OVERPASS = process.env.OVERPASS_URL
   ? [process.env.OVERPASS_URL]
-  : ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  : [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.private.coffee/api/interpreter',
+      'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter'
+    ];
 const KIND_OF = { restaurant: 'jidlo', fast_food: 'jidlo', cafe: 'kava', pub: 'pivo', bar: 'pivo', biergarten: 'pivo' };
 let osmCache = null;   // { fetched, json, gz }
 let osmLoading = null;
@@ -209,8 +215,9 @@ async function fetchOsm() {
         body: 'data=' + encodeURIComponent(q),
         signal: AbortSignal.timeout(150000)
       });
-      if (!r.ok) throw new Error('Overpass odpověděl ' + r.status);
-      const d = await r.json();
+      const text = await r.text();
+      if (!r.ok || text.trimStart()[0] !== '{') throw new Error('odpověď ' + r.status + ': ' + text.replace(/\s+/g, ' ').slice(0, 160));
+      const d = JSON.parse(text);
       const list = (d.elements || []).map(convertOsm).filter(Boolean);
       if (list.length < 50) throw new Error('Přišlo jen ' + list.length + ' podniků');
       const fetched = Date.now();
@@ -218,13 +225,30 @@ async function fetchOsm() {
       fs.writeFile(PLACES_FILE, JSON.stringify({ version: 2, fetched, places: list }), () => {});
       console.log(`Načteno ${list.length} podniků z OpenStreetMap`);
       return;
-    } catch (e) { lastErr = e; console.error('Načítání podniků selhalo:', url, e.message); }
+    } catch (e) {
+      lastErr = e;
+      console.error('Načítání podniků selhalo:', url, e.message, e.cause ? '(' + (e.cause.code || e.cause.message) + ')' : '');
+    }
   }
   throw lastErr;
 }
+let osmRetry = null, osmRetryDelay = 30000;
 function ensureOsm() {
   const fresh = osmCache && Date.now() - osmCache.fetched < PLACES_TTL;
-  if (!fresh && !osmLoading) osmLoading = fetchOsm().catch(() => {}).finally(() => { osmLoading = null; });
+  if (!fresh && !osmLoading) {
+    osmLoading = fetchOsm()
+      .then(() => { osmRetryDelay = 30000; })
+      .catch(() => {
+        // nepovedlo se: zkusíme to znovu sami za chvíli (30 s, 1 min, 2 min … max 10 min)
+        if (!osmRetry) {
+          console.log(`Zkusím podniky načíst znovu za ${Math.round(osmRetryDelay / 1000)} s`);
+          osmRetry = setTimeout(() => { osmRetry = null; ensureOsm(); }, osmRetryDelay);
+          osmRetry.unref();
+          osmRetryDelay = Math.min(osmRetryDelay * 2, 600000);
+        }
+      })
+      .finally(() => { osmLoading = null; });
+  }
   return osmCache ? Promise.resolve() : osmLoading;
 }
 
