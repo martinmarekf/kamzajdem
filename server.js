@@ -15,6 +15,8 @@ const AREAS = ['Praha 1', 'Praha 2', 'Praha 3', 'Praha 4', 'Praha 5', 'Praha 6',
 const NEEDS = ['gluten', 'lactose', 'nuts', 'vegetarian', 'vegan'];
 const KINDS = ['any', 'jidlo', 'kava', 'pivo'];
 const VOTE_MINUTES = [1, 2, 3, 5, 10];
+const MAX_OPTIONS = 5;
+const inPrague = (lat, lng) => lat >= 49.9 && lat <= 50.25 && lng >= 14.1 && lng <= 14.8;
 const MAX_MEMBERS = 12;
 const MAX_GROUPS = 5000;
 const TTL_MS = 7 * 24 * 3600 * 1000;
@@ -39,6 +41,66 @@ const CUISINE_DEF = {
 };
 const CUISINES = Object.keys(CUISINE_DEF);
 
+/* Otevírací doba jako seznam intervalů v minutách od pondělí 00:00 (0–10080). null = neznámá */
+const WEEK = 10080;
+const OSM_DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+function pushIv(iv, s, e) {
+  if (e <= WEEK) iv.push([s, e]);
+  else { iv.push([s, WEEK]); iv.push([0, e - WEEK]); }
+}
+function parseOsmHours(text) {
+  if (!text) return null;
+  const s = text.trim();
+  if (s === '24/7') return [[0, WEEK]];
+  const week = Array(7).fill(null);
+  let any = false;
+  for (let rule of s.split(';')) {
+    rule = rule.trim();
+    if (!rule || /^PH\b/.test(rule)) continue;
+    const m = rule.match(/^((?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?\s*(.*)$/);
+    if (!m) return null;
+    const days = [];
+    if (!m[1]) days.push(0, 1, 2, 3, 4, 5, 6);
+    else for (const part of m[1].split(',')) {
+      const [a, b] = part.split('-').map(d => OSM_DAYS.indexOf(d));
+      if (b === undefined) days.push(a);
+      else for (let i = a; ; i = (i + 1) % 7) { days.push(i); if (i === b) break; }
+    }
+    const times = m[2].trim();
+    const ranges = [];
+    if (!/^(off|closed)$/i.test(times)) {
+      for (const t of times.split(',')) {
+        const tm = t.trim().match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\+?$/);
+        if (!tm) return null;
+        const a = +tm[1] * 60 + +tm[2];
+        let b = +tm[3] * 60 + +tm[4];
+        if (b <= a) b += 1440;
+        ranges.push([a, b]);
+      }
+    }
+    for (const d of days) week[d] = ranges;
+    any = true;
+  }
+  if (!any) return null;
+  const iv = [];
+  week.forEach((r, d) => { for (const [a, b] of r || []) pushIv(iv, d * 1440 + a, d * 1440 + b); });
+  return iv;
+}
+function googleHours(periods) {
+  if (!Array.isArray(periods) || !periods.length) return null;
+  const iv = [];
+  for (const p of periods) {
+    if (!p.open) continue;
+    if (!p.close) return [[0, WEEK]];
+    const s = ((p.open.day + 6) % 7) * 1440 + (p.open.hour || 0) * 60 + (p.open.minute || 0);
+    let e = ((p.close.day + 6) % 7) * 1440 + (p.close.hour || 0) * 60 + (p.close.minute || 0);
+    if (e <= s) e += WEEK;
+    pushIv(iv, s, e);
+  }
+  return iv.length ? iv : null;
+}
+const G_PRICE = { PRICE_LEVEL_FREE: 1, PRICE_LEVEL_INEXPENSIVE: 1, PRICE_LEVEL_MODERATE: 2, PRICE_LEVEL_EXPENSIVE: 3, PRICE_LEVEL_VERY_EXPENSIVE: 4 };
+
 let groups = {};
 try { groups = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) { groups = {}; }
 
@@ -61,7 +123,7 @@ function rid(n) {
   return s;
 }
 const publicGroup = g => ({
-  id: g.id, kind: g.kind, phase: g.phase, options: g.options, deadline: g.deadline || null, now: Date.now(),
+  id: g.id, kind: g.kind, when: g.when || null, phase: g.phase, options: g.options, deadline: g.deadline || null, now: Date.now(),
   members: g.members.map(({ token, ...m }) => m)
 });
 function sameToken(a, b) {
@@ -73,7 +135,7 @@ const str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').
 
 function newMember(name) {
   return {
-    id: rid(6), token: rid(24), name: name, area: 'Praha 1', dist: 5, budget: 300,
+    id: rid(6), token: rid(24), name: name, area: 'Praha 1', loc: null, dist: 3, price: 0,
     cuisines: [], needs: [], done: false, in: false, votes: [], voted: false
   };
 }
@@ -88,6 +150,13 @@ function applyFields(m, b) {
   if (Array.isArray(b.cuisines)) m.cuisines = b.cuisines.filter(c => CUISINES.includes(c)).filter(uniq);
   if (Array.isArray(b.needs)) m.needs = b.needs.filter(x => NEEDS.includes(x)).filter(uniq);
   if (typeof b.done === 'boolean') m.done = b.done;
+  if ([0, 1, 2, 3].includes(b.price)) m.price = b.price;
+  if (b.loc === null) m.loc = null;
+  else if (b.loc && typeof b.loc === 'object') {
+    const lat = +b.loc.lat, lng = +b.loc.lng;
+    if (!inPrague(lat, lng)) throw fail(400, 'Poloha je mimo Prahu');
+    m.loc = { lat: Math.round(lat * 1000) / 1000, lng: Math.round(lng * 1000) / 1000 }; // zaokrouhleno na cca 100 m
+  }
 }
 function cleanOption(o) {
   if (!o || typeof o !== 'object') return null;
@@ -104,7 +173,9 @@ function cleanOption(o) {
     url: /^https:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+\/)/.test(url) ? url : '',
     web: /^https?:\/\//.test(web) ? web : '',
     badges: Array.isArray(o.badges) ? o.badges.filter(x => typeof x === 'string').slice(0, 6).map(x => str(x, 60)) : [],
-    dist: typeof o.dist === 'number' && isFinite(o.dist) ? Math.round(o.dist * 10) / 10 : null
+    dist: typeof o.dist === 'number' && isFinite(o.dist) ? Math.round(o.dist * 10) / 10 : null,
+    dists: str(o.dists, 200),
+    price: [1, 2, 3, 4].includes(o.price) ? o.price : null
   };
 }
 /* hlasování skončí, když vyprší čas */
@@ -175,7 +246,7 @@ function setOsm(list, fetched) {
   const json = JSON.stringify({ source: 'osm', fetched, places: list });
   osmCache = { fetched, json: Buffer.from(json), gz: zlib.gzipSync(json) };
 }
-try { const c = JSON.parse(fs.readFileSync(PLACES_FILE, 'utf8')); if (c.version === 2) setOsm(c.places, c.fetched); } catch (e) {}
+try { const c = JSON.parse(fs.readFileSync(PLACES_FILE, 'utf8')); if (c.version === 3) setOsm(c.places, c.fetched); } catch (e) {}
 
 function dietValue(v) {
   if (v === 'only') return 'only';
@@ -201,7 +272,8 @@ function convertOsm(el) {
   return {
     id: 'o' + el.type[0] + el.id, name: String(t.name).slice(0, 60), kind, cat,
     lat: +(+lat).toFixed(5), lng: +(+lng).toFixed(5), street: street.slice(0, 60),
-    hours: (t.opening_hours || '').slice(0, 80), web: /^https?:\/\//.test(web) ? web.slice(0, 200) : '', acc
+    hours: (t.opening_hours || '').slice(0, 80), iv: parseOsmHours(t.opening_hours),
+    web: /^https?:\/\//.test(web) ? web.slice(0, 200) : '', acc
   };
 }
 async function fetchOsm() {
@@ -222,7 +294,7 @@ async function fetchOsm() {
       if (list.length < 50) throw new Error('Přišlo jen ' + list.length + ' podniků');
       const fetched = Date.now();
       setOsm(list, fetched);
-      fs.writeFile(PLACES_FILE, JSON.stringify({ version: 2, fetched, places: list }), () => {});
+      fs.writeFile(PLACES_FILE, JSON.stringify({ version: 3, fetched, places: list }), () => {});
       console.log(`Načteno ${list.length} podniků z OpenStreetMap`);
       return;
     } catch (e) {
@@ -254,7 +326,7 @@ function ensureOsm() {
 
 /* ---------- podniky z Google Maps (potřebuje klíč GOOGLE_PLACES_KEY) ---------- */
 const G_BASE = process.env.GOOGLE_PLACES_URL || 'https://places.googleapis.com/v1/places:';
-const G_FIELDS = 'places.id,places.displayName,places.location,places.rating,places.userRatingCount,places.shortFormattedAddress,places.googleMapsUri,places.types,places.websiteUri,places.servesVegetarianFood,places.currentOpeningHours.openNow,places.businessStatus';
+const G_FIELDS = 'places.id,places.displayName,places.location,places.rating,places.userRatingCount,places.shortFormattedAddress,places.googleMapsUri,places.types,places.websiteUri,places.servesVegetarianFood,places.currentOpeningHours.openNow,places.regularOpeningHours.periods,places.priceLevel,places.businessStatus';
 const G_KIND_TYPES = { jidlo: ['restaurant'], kava: ['cafe', 'coffee_shop'], pivo: ['bar', 'pub'] };
 const gCache = new Map(); // krátkodobá paměť, ať se neplatí za stejné hledání pořád dokola
 const G_CACHE_MS = 15 * 60 * 1000;
@@ -281,18 +353,19 @@ function convertGoogle(p, kind, cuisine) {
   const types = p.types || [];
   const cat = CUISINES.filter(c => CUISINE_DEF[c].g.some(t => types.includes(t)));
   if (cuisine && !cat.includes(cuisine)) cat.push(cuisine);
-  const open = p.currentOpeningHours && p.currentOpeningHours.openNow;
   const acc = {};
   if (p.servesVegetarianFood === true) acc.vegetarian = 'yes';
   return {
     id: 'g' + p.id, name: String(p.displayName.text || '').slice(0, 60), kind, cat,
     lat: p.location.latitude, lng: p.location.longitude,
     street: (p.shortFormattedAddress || '').slice(0, 80),
-    hours: open === true ? 'Teď otevřeno' : open === false ? 'Teď zavřeno' : '',
+    hours: '',
     web: /^https?:\/\//.test(p.websiteUri || '') ? p.websiteUri.slice(0, 200) : '',
     url: p.googleMapsUri || '',
     rating: typeof p.rating === 'number' ? p.rating : null,
     count: Number.isInteger(p.userRatingCount) ? p.userRatingCount : null,
+    iv: googleHours(p.regularOpeningHours && p.regularOpeningHours.periods),
+    price: G_PRICE[p.priceLevel] || null,
     acc
   };
 }
@@ -354,6 +427,29 @@ async function api(req, res, url) {
     return sendJsonMaybeGzip(req, res, osmCache.json, osmCache.gz, 'public, max-age=3600');
   }
 
+  if (parts[1] === 'map' && parts.length === 2 && method === 'GET') {
+    if (!GOOGLE_KEY) throw fail(404, 'Mapa není k dispozici');
+    const pts = (s, max) => (s || '').split(';').filter(Boolean).slice(0, max).map(x => x.split(',').map(Number))
+      .filter(([a, b]) => inPrague(a, b)).map(([a, b]) => a.toFixed(5) + ',' + b.toFixed(5));
+    const places = pts(url.searchParams.get('p'), MAX_OPTIONS);
+    const people = pts(url.searchParams.get('m'), MAX_MEMBERS);
+    if (!places.length) throw fail(400, 'Chybí místa');
+    const q = new URLSearchParams({ size: '640x360', scale: '2', language: 'cs', key: GOOGLE_KEY });
+    places.forEach((pt, i) => q.append('markers', `color:0x7A1F3D|label:${i + 1}|${pt}`));
+    if (people.length) q.append('markers', 'size:small|color:0x2B6CB0|' + people.join('|'));
+    const key = q.toString();
+    let hit = gCache.get('map' + key);
+    if (!hit || Date.now() - hit.t > G_CACHE_MS) {
+      const r = await fetch((process.env.GOOGLE_STATIC_URL || 'https://maps.googleapis.com/maps/api/staticmap') + '?' + key, { signal: AbortSignal.timeout(15000) });
+      const type = r.headers.get('content-type') || '';
+      if (!r.ok || !type.startsWith('image/')) { console.error('Mapa Google selhala:', r.status); throw fail(502, 'Mapa se nenačetla'); }
+      hit = { t: Date.now(), data: Buffer.from(await r.arrayBuffer()), type };
+      gCache.set('map' + key, hit);
+    }
+    res.writeHead(200, { 'Content-Type': hit.type, 'Cache-Control': 'private, max-age=900', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(hit.data);
+  }
+
   if (parts[1] === 'groups' && parts.length === 2 && method === 'POST') {
     const b = await readBody(req);
     const name = cleanName(b.name);
@@ -362,7 +458,7 @@ async function api(req, res, url) {
     let id; do { id = rid(6); } while (groups[id]);
     const m = newMember(name);
     groups[id] = {
-      id, kind: KINDS.includes(b.kind) ? b.kind : 'any', phase: 'collect', options: [], deadline: null,
+      id, kind: KINDS.includes(b.kind) ? b.kind : 'any', when: null, phase: 'collect', options: [], deadline: null,
       members: [m], created: Date.now(), updated: Date.now()
     };
     persist();
@@ -381,6 +477,11 @@ async function api(req, res, url) {
     const b = await readBody(req);
     if (g.phase !== 'collect') throw fail(409, 'Teď to nejde změnit');
     if (KINDS.includes(b.kind)) g.kind = b.kind;
+    if (b.when === null) g.when = null;
+    else if (typeof b.when === 'number') {
+      if (b.when < Date.now() - 3600 * 1000 || b.when > Date.now() + 8 * 24 * 3600 * 1000) throw fail(400, 'Vyberte čas v nejbližších dnech');
+      g.when = b.when;
+    }
     touch(g);
     return send(res, 200, publicGroup(g));
   }
@@ -413,7 +514,7 @@ async function api(req, res, url) {
       if (g.phase !== 'collect') throw fail(409, 'Hlasování už běží');
       const opts = Array.isArray(b.options) ? b.options.map(cleanOption).filter(Boolean) : [];
       const seen = new Set();
-      const unique = opts.filter(o => !seen.has(o.id) && seen.add(o.id)).slice(0, 8);
+      const unique = opts.filter(o => !seen.has(o.id) && seen.add(o.id)).slice(0, MAX_OPTIONS);
       if (!unique.length || !g.members.some(m => m.done)) throw fail(400, 'Není o čem hlasovat');
       const minutes = VOTE_MINUTES.includes(b.minutes) ? b.minutes : 2;
       g.options = unique;
@@ -463,8 +564,8 @@ const server = http.createServer(async (req, res) => {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-cache',
         'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'no-referrer',
-        'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'"
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-ancestors 'none'"
       });
       return res.end(html);
     }
