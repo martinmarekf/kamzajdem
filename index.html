@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KamZajdem</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%237A1F3D'/%3E%3Cpath d='M50 86C50 86 22 60 22 42A28 28 0 0 1 78 42C78 60 50 86 50 86Z' fill='%23F6E8EC'/%3E%3Ccircle cx='40' cy='39' r='4' fill='%237A1F3D'/%3E%3Ccircle cx='60' cy='39' r='4' fill='%237A1F3D'/%3E%3Cpath d='M38 50Q50 62 62 50' fill='none' stroke='%237A1F3D' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#7A1F3D">
+<style>
+:root{--w:#7A1F3D;--wd:#5A1530;--wl:#F6E8EC;--wm:#E5D3D9;--tx:#2A2226;--mu:#7A6A70}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:#FBF7F8;line-height:1.5}
+header{background:var(--w);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+header svg{width:34px;height:34px;flex:none}
+header b{font-size:18px;font-weight:600;display:block}
+header span{font-size:13px;color:#F0D5DD}
+header a{color:inherit;text-decoration:none}
+main{max-width:640px;margin:0 auto;padding:16px}
+h2{font-size:18px;margin:20px 0 8px;font-weight:600}
+.card{background:#fff;border:1px solid var(--wm);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+label{font-size:13px;color:var(--mu);display:block;margin:10px 0 4px}
+input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--wm);border-radius:10px;font-size:15px;background:#fff;color:var(--tx)}
+input[type=range]{width:100%;accent-color:var(--w)}
+.chip{display:inline-block;border:1px solid #D9BFC8;color:var(--wd);background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;margin:0 6px 6px 0;font-family:inherit}
+.chip.on{background:var(--w);border-color:var(--w);color:#fff}
+.btn{background:var(--w);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;cursor:pointer;width:100%;font-family:inherit}
+.btn.sec{background:#fff;color:var(--w);border:1px solid var(--w)}
+.btn.sm{width:auto;padding:7px 12px;font-size:13px;font-weight:500}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.5;cursor:default}
+.mu{color:var(--mu);font-size:13px}
+.err{color:#B3261E;font-size:13px;margin:6px 0;min-height:1px}
+.badge{display:inline-block;background:var(--wl);color:var(--wd);border-radius:999px;padding:2px 9px;font-size:12px;margin:2px 4px 2px 0}
+.badge.g{background:var(--w);color:#fff}
+.win{background:var(--w);color:#fff;border-radius:14px;padding:18px;margin-bottom:12px}
+.win .badge{background:#9A3A57;color:#fff}
+.win a{color:#fff}
+.seg{display:flex;background:var(--wl);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;padding:8px;border-radius:10px;font-size:14px;color:var(--wd);cursor:pointer;font-family:inherit}
+.seg button.on{background:var(--w);color:#fff}
+footer{max-width:640px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color:var(--mu)}
+a{color:var(--w)}
+.timer{background:var(--w);color:#fff;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;position:sticky;top:8px;z-index:5;box-shadow:0 4px 14px rgba(90,21,48,.25)}
+.timer b{font-size:28px;font-variant-numeric:tabular-nums}
+.timer.low{background:#B3261E}
+.rate{font-weight:600;color:#B26B00;white-space:nowrap}
+.rate .mu{font-weight:400}
+.vrow{display:flex;gap:8px;margin-top:12px}
+.vrow .btn{width:auto;flex:1;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.vrow .btn.pick{flex:2}
+.card.sel{border:2px solid var(--w);background:#FFF9FB}
+.cnt{display:inline-block;min-width:28px;text-align:center;background:var(--w);color:#fff;border-radius:999px;padding:2px 8px;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#F6E8EC"/><path d="M50 84C50 84 24 60 24 43A26 26 0 0 1 76 43C76 60 50 84 50 84Z" fill="#7A1F3D"/><circle cx="41" cy="40" r="3.2" fill="#fff"/><circle cx="59" cy="40" r="3.2" fill="#fff"/><path d="M39 50Q50 61 61 50" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
+<a href="/"><b>KamZajdem</b><span>Kam půjdeme? Rozhodneme to spolu.</span></a>
+</header>
+<main id="app"></main>
+<footer id="foot">Údaje o dietě a alergenech nemusí být úplné. Vždy je ověřte u obsluhy.</footer>
+
+<script>
+const AREAS = {
+  'Praha 1':{lat:50.0875,lng:14.4213},'Praha 2':{lat:50.0755,lng:14.4378},'Praha 3':{lat:50.0835,lng:14.4577},
+  'Praha 4':{lat:50.0430,lng:14.4430},'Praha 5':{lat:50.0714,lng:14.4036},'Praha 6':{lat:50.0990,lng:14.3800},
+  'Praha 7':{lat:50.1006,lng:14.4339},'Praha 8':{lat:50.1250,lng:14.4660},'Praha 9':{lat:50.1100,lng:14.5050},
+  'Praha 10':{lat:50.0680,lng:14.4900}
+};
+const NEEDS = [
+  {id:'gluten',label:'Bezlepkové'},{id:'lactose',label:'Bez laktózy'},{id:'nuts',label:'Bez ořechů'},
+  {id:'vegetarian',label:'Vegetariánské'},{id:'vegan',label:'Vegan'}
+];
+const CUISINES = ['Česká','Italská','Pizza','Asijská','Vietnamská','Japonská a sushi','Indická','Mexická','Středomořská','Blízký východ','Burgery','Steaky','Mořské plody','Vegetariánská','Snídaně a brunch'];
+const KINDS = [{id:'any',label:'Cokoli'},{id:'jidlo',label:'Jídlo'},{id:'kava',label:'Káva'},{id:'pivo',label:'Pivo'}];
+const REL = {verified:{rank:3,label:'ověřeno podnikem'},osm:{rank:2,label:'podle mapových dat'},menu:{rank:2,label:'z menu na webu'},guess:{rank:1,label:'odhad'},unknown:{rank:0,label:'nezjištěno, zeptejte se'}};
+
+/* záložní vymyšlené podniky, kdyby se skutečné nepodařilo načíst */
+const DEMO_PLACES = [
+ {id:'d1',name:'Trattoria Verde',kind:'jidlo',cat:['Italská','Pizza'],street:'Praha 2',lat:50.0760,lng:14.4290,hours:'11–23',acc:{gluten:'verified',vegetarian:'verified',lactose:'menu'}},
+ {id:'d2',name:'Bistro U Mostu',kind:'jidlo',cat:['Česká'],street:'Praha 1',lat:50.0870,lng:14.4110,hours:'11–22',acc:{vegetarian:'menu',gluten:'guess'}},
+ {id:'d3',name:'Pho Saigon',kind:'jidlo',cat:['Asijská','Vietnamská'],street:'Praha 3',lat:50.0810,lng:14.4520,hours:'10–21',acc:{vegetarian:'verified',gluten:'menu',vegan:'menu'}},
+ {id:'d4',name:'Zelený Talíř',kind:'jidlo',cat:['Vegetariánská'],street:'Praha 7',lat:50.1010,lng:14.4300,hours:'11–21',acc:{vegan:'verified',vegetarian:'verified',gluten:'verified',lactose:'verified'}},
+ {id:'d5',name:'Burger Dílna',kind:'jidlo',cat:['Burgery'],street:'Praha 8',lat:50.1240,lng:14.4600,hours:'11–23',acc:{gluten:'verified',vegetarian:'menu'}},
+ {id:'d6',name:'Kavárna Zrno',kind:'kava',cat:[],street:'Praha 3',lat:50.0840,lng:14.4600,hours:'8–20',acc:{lactose:'verified',vegetarian:'verified'}},
+ {id:'d7',name:'Sladká Linka',kind:'kava',cat:[],street:'Praha 2',lat:50.0750,lng:14.4400,hours:'9–19',acc:{gluten:'verified',vegetarian:'verified'}},
+ {id:'d8',name:'Craft Barrel',kind:'pivo',cat:[],street:'Praha 7',lat:50.1020,lng:14.4320,hours:'15–24',acc:{vegetarian:'verified'}},
+ {id:'d9',name:'Hospoda U Tří Kohoutů',kind:'pivo',cat:[],street:'Praha 1',lat:50.0860,lng:14.4180,hours:'11–24',acc:{vegetarian:'menu'}}
+];
+
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app = document.getElementById('app');
+const $ = id => document.getElementById(id);
+const num = (n,d=1) => n.toFixed(d).replace('.',',');
+
+/* ---------- výpočet ---------- */
+function km(a,b){
+  const R=6371,r=x=>x*Math.PI/180;
+  const dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);
+  const h=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function status(v){
+  if(!v) return 'unknown';
+  if(v==='no') return null;
+  if(v==='yes'||v==='only') return 'osm';
+  return REL[v]?v:'unknown';
+}
+function satisfies(place,need){
+  const a=place.acc||{};
+  if(need==='vegetarian'){
+    const s1=status(a.vegetarian), s2=status(a.vegan);
+    if(s1===null && (s2===null||s2==='unknown')) return null;
+    if(s1===null) return s2;
+    if(s2===null||s2==='unknown') return s1;
+    return REL[s1].rank>=REL[s2].rank?s1:s2;
+  }
+  return status(a[need]);
+}
+function evaluate(members,kind){
+  const out=[],excluded={kind:0,allergen:0,distance:0};
+  for(const p of PLACES){
+    if(kind!=='any' && p.kind!==kind){excluded.kind++;continue;}
+    let fail=null,maxDist=0,taste=0;
+    const rel={};
+    for(const m of members){
+      const d=km(AREAS[m.area]||AREAS['Praha 1'],p);
+      maxDist=Math.max(maxDist,d);
+      if(d>m.dist){fail=fail||'distance';}
+      for(const n of m.needs){
+        const r=satisfies(p,n);
+        if(!r){fail='allergen';}
+        else if(!rel[n]||REL[r].rank<REL[rel[n]].rank){rel[n]=r;}
+      }
+      if(m.cuisines.length&&p.cat.some(c=>m.cuisines.includes(c))) taste++;
+    }
+    if(fail){excluded[fail]++;continue;}
+    const relBonus=Object.values(rel).reduce((s,r)=>s+(r==='unknown'?-3:REL[r].rank),0);
+    const ratingBonus=p.rating!=null?(p.rating-4)*8+Math.log10((p.count||0)+1):0;
+    const extra=(p.hours?0.5:0)+(p.web?0.5:0);
+    out.push({p,maxDist,taste,rel,score:taste*10-maxDist+relBonus+ratingBonus+extra});
+  }
+  out.sort((a,b)=>b.score-a.score);
+  return {list:out,excluded};
+}
+const gmaps = p => 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+(p.street?', '+p.street:'')+', Praha');
+const mapsUrl = o => o.url||gmaps(o);
+function snapshot(r){
+  const p=r.p, names=Object.fromEntries(NEEDS.map(n=>[n.id,n.label]));
+  return {
+    id:String(p.id), name:p.name, lat:p.lat, lng:p.lng, street:p.street||'',
+    hours:p.hours?(/^Teď/.test(p.hours)?p.hours:'Otevřeno: '+p.hours):'',
+    cat:p.cat||[], rating:p.rating??null, count:p.count??null, url:p.url||'', web:p.web||'',
+    badges:Object.entries(r.rel).map(([n,v])=>names[n]+': '+REL[v].label),
+    dist:Math.round(r.maxDist*10)/10
+  };
+}
+function stars(o){
+  if(o.rating==null) return '';
+  return `<span class="rate">★ ${num(o.rating)}${o.count!=null?` <span class="mu">(${o.count.toLocaleString('cs-CZ')})</span>`:''}</span>`;
+}
+function cardHTML(o,top='',bottom='',cls=''){
+  const info=[o.cat.join(', '),o.street,o.dist!=null?'nejdál '+num(o.dist)+' km':''].filter(Boolean).join(' · ');
+  return `<div class="card ${cls}"><div class="row sp" style="flex-wrap:nowrap;align-items:flex-start"><b>${esc(o.name)}</b>${stars(o)}</div>
+    <div class="mu">${esc(info)}</div>${o.hours?`<div class="mu">${esc(o.hours)}</div>`:''}
+    ${top||o.badges.length?`<div style="margin-top:6px">${top}${o.badges.map(b=>`<span class="badge">${esc(b)}</span>`).join('')}</div>`:''}${bottom}</div>`;
+}
+
+/* ---------- komunikace se serverem ---------- */
+const match = location.pathname.match(/^\/g\/([a-z2-9]{6})$/);
+const GID = match && match[1];
+const keyFor = id => 'kamzajdem:'+id;
+function loadMe(id){try{return JSON.parse(localStorage.getItem(keyFor(id)));}catch(e){return null;}}
+function saveMe(id,m){try{localStorage.setItem(keyFor(id),JSON.stringify(m));}catch(e){}}
+let me = GID ? loadMe(GID) : null;
+
+async function call(method,url,body){
+  const headers={'Content-Type':'application/json'};
+  if(me) headers['x-token']=me.token;
+  let r;
+  try{ r=await fetch(url,{method,headers,body:body?JSON.stringify(body):undefined}); }
+  catch(e){ throw Object.assign(new Error('Nepodařilo se spojit se serverem.'),{status:0}); }
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw Object.assign(new Error(d.error||'Něco se pokazilo.'),{status:r.status});
+  return d;
+}
+function showErr(msg){const e=$('err');if(e)e.textContent=msg||'';}
+
+/* ---------- načítání podniků ---------- */
+let PLACES=[], SOURCE='none', STATIC=false, placesKey='', placesTimer=null;
+function wantPlaces(ready,kind){
+  if(STATIC||!ready.length) return;
+  const lat=ready.reduce((s,m)=>s+AREAS[m.area].lat,0)/ready.length;
+  const lng=ready.reduce((s,m)=>s+AREAS[m.area].lng,0)/ready.length;
+  const radius=Math.round(Math.max(1,Math.min(8,...ready.map(m=>m.dist)))*1000);
+  const cu=[...new Set(ready.flatMap(m=>m.cuisines))].sort().slice(0,4);
+  const q=`lat=${lat.toFixed(3)}&lng=${lng.toFixed(3)}&radius=${radius}&kind=${kind}&cuisines=${encodeURIComponent(cu.join(','))}`;
+  if(q===placesKey) return;
+  placesKey=q;
+  if(SOURCE==='none') SOURCE='loading';
+  clearTimeout(placesTimer);
+  placesTimer=setTimeout(async()=>{
+    try{
+      const d=await call('GET','/api/places?'+q);
+      if(q!==placesKey) return;
+      PLACES=d.places; SOURCE=d.source; STATIC=d.source==='osm';
+    }catch(e){ PLACES=DEMO_PLACES; SOURCE='demo'; STATIC=true; }
+    updateFoot(); if(G) draw();
+  },500);
+}
+function updateFoot(){
+  const f=$('foot');
+  if(SOURCE==='google') f.innerHTML='Podniky a hodnocení: Google Maps. Údaje o dietě a alergenech vždy ověřte u obsluhy.';
+  else if(SOURCE==='osm') f.innerHTML='Data podniků © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">přispěvatelé OpenStreetMap</a>. Údaje o dietě a alergenech nemusí být úplné, vždy je ověřte u obsluhy.';
+  else if(SOURCE==='demo') f.textContent='Skutečné podniky se teď nepodařilo načíst, zobrazují se vymyšlené ukázkové podniky.';
+}
+
+/* ---------- úvodní stránka: založit skupinu ---------- */
+function renderHome(){
+  let kind='any';
+  const seg=()=>KINDS.map(k=>`<button class="${kind===k.id?'on':''}" data-k="${k.id}">${k.label}</button>`).join('');
+  app.innerHTML=`
+    <h2>Založte skupinu</h2>
+    <p class="mu">Vytvoříte skupinu a odkaz pošlete kamarádům. Každý si na svém telefonu zadá, odkud jde, na co má chuť a co nesmí. Aplikace najde skutečné podniky, které sedí všem, a pak o nich hlasujete.</p>
+    <div class="card">
+      <label>Vaše jméno</label><input type="text" id="name" maxlength="20" placeholder="Např. Martin">
+      <label>Co hledáte?</label><div class="seg" id="kinds">${seg()}</div>
+    </div>
+    <div id="err" class="err"></div>
+    <button class="btn" id="create">Vytvořit skupinu</button>`;
+  $('kinds').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;$('kinds').innerHTML=seg();};
+  $('create').onclick=async()=>{
+    const name=$('name').value.trim();
+    if(!name){showErr('Napište své jméno.');return;}
+    $('create').disabled=true;
+    try{
+      const d=await call('POST','/api/groups',{name,kind});
+      saveMe(d.id,d.member);
+      location.href='/g/'+d.id;
+    }catch(e){showErr(e.message);$('create').disabled=false;}
+  };
+}
+
+/* ---------- skupina ---------- */
+let G=null, offset=0;   // skupina ze serveru, rozdíl hodin serveru a telefonu
+let mine=null;          // moje preference (upravuju lokálně)
+let screen='';
+let saveTimer=null, busy=false, voteMinutes=2;
+
+const myMember = () => G && me && G.members.find(x=>x.id===me.id);
+function setGroup(g){ G=g; offset=g.now-Date.now(); }
+
+async function refresh(){
+  if(busy) return;
+  try{ setGroup(await call('GET','/api/groups/'+GID)); draw(); }
+  catch(e){
+    if(e.status===404){ clearInterval(poll); screen='gone';
+      app.innerHTML=`<div class="card"><b>Skupina neexistuje nebo už vypršela.</b><p class="mu">Skupiny se mažou po 7 dnech.</p><a href="/">Založit novou skupinu</a></div>`; }
+    else showErr(e.message+' Zkouším znovu…');
+  }
+}
+async function act(method,url,body){
+  try{ setGroup(await call(method,url,body)); showErr(''); draw(); }
+  catch(e){ showErr(e.message); }
+}
+
+function draw(){
+  const m=myMember();
+  if(!m){ if(screen!=='join') renderJoin(); else drawJoin(); return; }
+  const key=G.phase+(G.phase==='vote'?(m.in?'-in':'-out'):'');
+  if(key!==screen){
+    screen=key;
+    if(G.phase==='collect'){ if(!mine) mine=pick(m); buildCollect(); }
+    else if(G.phase==='vote') buildVote();
+    else buildDone();
+  }
+  if(G.phase==='collect') drawCollect();
+  else if(G.phase==='vote') drawVote();
+  else drawDone();
+}
+const pick = m => ({name:m.name,area:AREAS[m.area]?m.area:'Praha 1',dist:m.dist,cuisines:[...m.cuisines],needs:[...m.needs],done:m.done});
+
+/* připojení do skupiny */
+function renderJoin(){
+  screen='join';
+  app.innerHTML=`
+    <h2>Pozvánka do skupiny</h2>
+    <div class="card"><div id="who" class="mu"></div>
+      <label>Vaše jméno</label><input type="text" id="name" maxlength="20" placeholder="Např. Petra"></div>
+    <div id="err" class="err"></div>
+    <button class="btn" id="join">Připojit se</button>`;
+  drawJoin();
+  $('join').onclick=async()=>{
+    const name=$('name').value.trim();
+    if(!name){showErr('Napište své jméno.');return;}
+    $('join').disabled=true;
+    try{
+      me=null;
+      const d=await call('POST','/api/groups/'+GID+'/join',{name});
+      me=d.member; saveMe(GID,me); refresh();
+    }catch(e){showErr(e.message);$('join').disabled=false;}
+  };
+}
+function drawJoin(){
+  const w=$('who'); if(!w) return;
+  w.textContent = G.phase!=='collect' ? 'Skupina už hlasuje, připojit se teď nejde.'
+    : 'Ve skupině: '+G.members.map(x=>x.name).join(', ');
+}
+
+/* fáze 1: každý zadává svá přání */
+function buildCollect(){
+  const link=location.origin+'/g/'+GID;
+  app.innerHTML=`
+    <h2>Pozvěte kamarády</h2>
+    <div class="card"><div class="row"><input type="text" id="link" readonly value="${esc(link)}" style="flex:1;min-width:180px">
+      <button class="btn sm" id="copy">Kopírovat</button>${navigator.share?'<button class="btn sm" id="share">Sdílet</button>':''}</div>
+      <p class="mu" style="margin:6px 0 0">Pošlete jim tento odkaz, třeba přes WhatsApp.</p></div>
+    <h2>Co hledáte?</h2><div class="seg" id="kinds"></div>
+    <h2>Moje přání</h2><div class="card" id="form"></div>
+    <h2 id="ptitle">Parta</h2><div class="card" id="people"></div>
+    <h2>Místa pro všechny</h2><div id="results"></div>
+    <div id="err" class="err"></div>`;
+  $('copy').onclick=async()=>{
+    try{ await navigator.clipboard.writeText(link); }
+    catch(e){ $('link').select(); document.execCommand('copy'); }
+    $('copy').textContent='Zkopírováno';
+  };
+  if($('share')) $('share').onclick=()=>navigator.share({title:'KamZajdem',text:'Pojď vybrat, kam zajdeme:',url:link}).catch(()=>{});
+  $('kinds').onclick=e=>{
+    const b=e.target.closest('[data-k]'); if(!b) return;
+    act('PUT','/api/groups/'+GID,{kind:b.dataset.k});
+  };
+  $('results').onclick=e=>{
+    const b=e.target.closest('[data-min]'); if(!b) return;
+    voteMinutes=+b.dataset.min; drawCollect();
+  };
+  buildForm();
+}
+function buildForm(){
+  const f=$('form'), m=mine;
+  const areas=Object.keys(AREAS).map(a=>`<option ${a===m.area?'selected':''}>${a}</option>`).join('');
+  const dists=[1,2,3,5,8].map(d=>`<option value="${d}" ${d===m.dist?'selected':''}>do ${d} km</option>`).join('');
+  const cu=CUISINES.map(c=>`<button class="chip ${m.cuisines.includes(c)?'on':''}" data-c="${c}">${c}</button>`).join('');
+  const ne=NEEDS.map(n=>`<button class="chip ${m.needs.includes(n.id)?'on':''}" data-n="${n.id}">${n.label}</button>`).join('');
+  f.innerHTML=`
+    <label>Jméno</label><input type="text" id="fname" value="${esc(m.name)}" maxlength="20">
+    <div class="row"><div style="flex:1;min-width:120px"><label>Odkud vyrážím</label><select id="farea">${areas}</select></div>
+    <div style="flex:1;min-width:120px"><label>Jak daleko půjdu</label><select id="fdist">${dists}</select></div></div>
+    <label>Na co mám chuť</label><div>${cu}</div>
+    <label>Alergie a dieta</label><div>${ne}</div>
+    <div style="margin-top:10px"><button class="btn ${m.done?'sec':''}" id="fdone">${m.done?'Hotovo ✓ (klikněte pro úpravu)':'Mám vyplněno'}</button></div>`;
+  $('fname').oninput=e=>{mine.name=e.target.value;queueSave();};
+  $('farea').onchange=e=>{mine.area=e.target.value;queueSave();};
+  $('fdist').onchange=e=>{mine.dist=+e.target.value;queueSave();};
+  f.onclick=e=>{
+    const c=e.target.closest('[data-c]'), n=e.target.closest('[data-n]');
+    if(c) toggle(mine.cuisines,c.dataset.c);
+    else if(n){ toggle(mine.needs,n.dataset.n);
+      if(n.dataset.n==='vegan'&&mine.needs.includes('vegan')&&!mine.needs.includes('vegetarian')) mine.needs.push('vegetarian'); }
+    else if(e.target.id==='fdone') mine.done=!mine.done;
+    else return;
+    buildForm(); queueSave(0);
+  };
+}
+function toggle(arr,v){const i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1);}
+function queueSave(delay=500){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    busy=true;
+    try{ setGroup(await call('PUT','/api/groups/'+GID+'/me',{...mine,name:mine.name.trim()||undefined})); showErr(''); draw(); }
+    catch(e){ showErr(e.message); }
+    busy=false;
+  },delay);
+}
+function drawCollect(){
+  $('kinds').innerHTML=KINDS.map(k=>`<button class="${G.kind===k.id?'on':''}" data-k="${k.id}">${k.label}</button>`).join('');
+  $('ptitle').textContent=`Parta (${G.members.length})`;
+  $('people').innerHTML=G.members.map(x=>`<div class="row sp"><span>${esc(x.name)}${x.id===me.id?' (já)':''}</span>
+    <span class="badge ${x.done?'g':''}">${x.done?'má vyplněno':'vyplňuje…'}</span></div>`).join('');
+  const ready=G.members.filter(x=>x.done);
+  const res=$('results');
+  if(!ready.length){ res.innerHTML=`<p class="mu">Výsledky se ukážou, až někdo klikne na „Mám vyplněno“.</p>`; return; }
+  wantPlaces(ready,G.kind);
+  if(SOURCE==='none'||SOURCE==='loading'){ res.innerHTML=`<p class="mu">Hledám skutečné podniky… Poprvé to může trvat až minutu.</p>`; return; }
+  const {list,excluded}=evaluate(ready,G.kind);
+  const waiting=G.members.length-ready.length;
+  const note=waiting?`<p class="mu">Počítáme s ${ready.length} lidmi. Ještě ${waiting} vyplňuje.</p>`:`<p class="mu">Všichni mají vyplněno.</p>`;
+  if(!list.length){
+    res.innerHTML=note+`<div class="card"><b>Žádný podnik nevyhovuje všem.</b>
+      <p class="mu">Vyřazeno kvůli alergiím a dietě: ${excluded.allergen}, kvůli vzdálenosti: ${excluded.distance}. Zkuste zvětšit vzdálenost nebo změnit typ místa.</p></div>`;
+    return;
+  }
+  const top=list.slice(0,6);
+  const tasteOn=ready.some(m=>m.cuisines.length);
+  res.innerHTML=note+top.map(r=>{
+    const o=snapshot(r);
+    const t=tasteOn?`<span class="badge g">Chuť ${r.taste}/${ready.length}</span>`:'';
+    const links=`<div class="mu" style="margin-top:4px"><a href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">Google Maps</a>${o.web?` · <a href="${esc(o.web)}" target="_blank" rel="noopener nofollow">web</a>`:''}</div>`;
+    return cardHTML(o,t,links);
+  }).join('')
+    +(list.length>6?`<p class="mu">…a dalších ${list.length-6} míst.</p>`:'')
+    +`<div class="card"><b>Hlasování</b><p class="mu" style="margin:2px 0 8px">Jak dlouho bude hlasování trvat?</p>
+       <div class="seg">${[1,2,5].map(n=>`<button class="${voteMinutes===n?'on':''}" data-min="${n}">${n} min</button>`).join('')}</div>
+       <div style="margin-top:10px"><button class="btn" id="startvote">Spustit hlasování o ${top.length} místech</button></div></div>`;
+  $('startvote').onclick=()=>{
+    if(waiting && !confirmWait()) return;
+    act('POST','/api/groups/'+GID+'/phase',{phase:'vote',options:top.map(snapshot),minutes:voteMinutes});
+  };
+}
+function confirmWait(){
+  const b=$('startvote');
+  if(b.dataset.sure) return true;
+  b.dataset.sure='1'; b.textContent='Ještě ne všichni vyplnili. Klikněte znovu pro spuštění';
+  return false;
+}
+
+/* fáze 2: hlasování s odpočtem */
+let tick=null;
+const inMembers = () => G.members.filter(x=>x.in);
+const votesOf = x => Array.isArray(x.votes)?x.votes:[];
+function buildVote(){
+  const m=myMember();
+  app.innerHTML=`
+    <div class="timer" id="timer"><span>Do konce hlasování</span><b id="clock">–:––</b></div>
+    <h2>Hlasování</h2>
+    ${m.in?`<p class="mu">Vyberte <b>všechna místa</b>, kam byste šli. Klidně víc. Vyhraje místo s nejvíc hlasy.</p>`
+          :`<div class="card">Do tohoto kola jste se nezapojil(a), protože jste neměl(a) vyplněno. Můžete sledovat výsledek.</div>`}
+    <div id="opts"></div>
+    ${m.in?`<button class="btn" id="confirm"></button>`:''}
+    <h2>Kdo už hlasoval</h2><div class="card" id="voters"></div>
+    <div id="err" class="err"></div>
+    <div class="row"><button class="btn sec" id="end">Ukončit hlasování hned</button><button class="btn sec" id="back">Zpět k zadávání</button></div>`;
+  $('opts').onclick=e=>{
+    const b=e.target.closest('[data-v]'); if(!b||!myMember().in) return;
+    act('POST','/api/groups/'+GID+'/vote',{placeId:b.dataset.v});
+  };
+  if($('confirm')) $('confirm').onclick=()=>act('POST','/api/groups/'+GID+'/vote',{confirm:!myMember().voted});
+  $('end').onclick=()=>act('POST','/api/groups/'+GID+'/phase',{phase:'done'});
+  $('back').onclick=()=>act('POST','/api/groups/'+GID+'/phase',{phase:'collect'});
+  clearInterval(tick); tick=setInterval(updateClock,250); updateClock();
+}
+function updateClock(){
+  if(!G||G.phase!=='vote'||!$('clock')){ clearInterval(tick); return; }
+  const left=Math.max(0,(G.deadline||0)-(Date.now()+offset));
+  const s=Math.ceil(left/1000);
+  $('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  $('timer').classList.toggle('low',s<=15);
+  if(left<=0 && !updateClock.asked){ updateClock.asked=true; setTimeout(()=>{updateClock.asked=false;refresh();},800); }
+}
+function drawVote(){
+  const m=myMember(), ins=inMembers(), mv=votesOf(m);
+  $('opts').innerHTML=G.options.map(o=>{
+    const sel=mv.includes(o.id);
+    const bottom=`<div class="vrow">
+      ${m.in?`<button class="btn pick ${sel?'':'sec'}" data-v="${esc(o.id)}">${sel?'✓ Vybráno':'Vybrat'}</button>`:''}
+      <a class="btn sec" href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">Google Maps ↗</a></div>`;
+    return cardHTML(o,'',bottom,sel?'sel':'');
+  }).join('');
+  if($('confirm')){
+    $('confirm').disabled=!mv.length;
+    $('confirm').className='btn'+(m.voted?' sec':'');
+    $('confirm').textContent=!mv.length?'Vyberte aspoň jedno místo':m.voted?'Hlasy odeslány ✓ (klikněte pro změnu)':`Hotovo, odeslat hlasy (${mv.length})`;
+  }
+  $('voters').innerHTML=ins.map(x=>`<div class="row sp"><span>${esc(x.name)}</span><span class="badge ${x.voted?'g':''}">${x.voted?'hotovo':'vybírá…'}</span></div>`).join('');
+}
+
+/* fáze 3: vítěz */
+function buildDone(){
+  clearInterval(tick);
+  app.innerHTML=`<h2>Máme vítěze</h2><div id="winner"></div><h2>Výsledky hlasování</h2><div id="tally"></div>
+    <p class="mu">Údaje o alergenech vždy ověřte u obsluhy.</p><div id="err" class="err"></div>
+    <button class="btn" id="again">Vybírat znovu</button>`;
+  $('again').onclick=()=>act('POST','/api/groups/'+GID+'/phase',{phase:'collect'});
+}
+function drawDone(){
+  const opts=G.options, ins=inMembers();
+  if(!opts.length){ $('winner').innerHTML='<div class="card">Nebylo z čeho vybírat.</div>'; $('tally').innerHTML=''; return; }
+  const tally={}; opts.forEach(o=>tally[o.id]=0);
+  ins.forEach(x=>votesOf(x).forEach(v=>{ if(v in tally) tally[v]++; }));
+  const order=[...opts].sort((a,b)=>tally[b.id]-tally[a.id]||opts.indexOf(a)-opts.indexOf(b));
+  const best=order[0];
+  const tie=opts.filter(o=>tally[o.id]===tally[best.id]).length>1;
+  $('winner').innerHTML=`<div class="win"><div class="row sp" style="flex-wrap:nowrap;align-items:flex-start"><div style="font-size:22px;font-weight:600">${esc(best.name)}</div>${best.rating!=null?`<div style="font-weight:600;white-space:nowrap">★ ${num(best.rating)}</div>`:''}</div>
+    <div>${esc([best.cat.join(', '),best.street].filter(Boolean).join(' · '))}</div>
+    ${best.hours?`<div>${esc(best.hours)}</div>`:''}
+    <div style="margin:8px 0">${best.badges.map(b=>`<span class="badge">${esc(b)}</span>`).join('')}</div>
+    <div>${tally[best.id]} z ${ins.length} lidí pro${tie?' (shoda, vyhrálo místo, které lépe vyhovuje všem)':''}</div>
+    <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-top:12px" href="${esc(mapsUrl(best))}" target="_blank" rel="noopener">Otevřít v Google Maps ↗</a></div>`;
+  $('tally').innerHTML=order.map(o=>{
+    const who=ins.filter(x=>votesOf(x).includes(o.id)).map(x=>x.name).join(', ');
+    return cardHTML(o,'',`<div class="row sp" style="margin-top:8px"><span class="mu">${esc(who||'nikdo')}</span><span class="cnt">${tally[o.id]}</span></div>`);
+  }).join('');
+}
+
+/* ---------- start ---------- */
+let poll=null;
+if(!GID) renderHome();
+else { app.innerHTML='<p class="mu">Načítám skupinu…</p>'; refresh(); poll=setInterval(refresh,2500); }
+</script>
+</body>
+</html>
